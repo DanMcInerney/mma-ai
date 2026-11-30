@@ -1,0 +1,24 @@
+{
+  "retrieved_at_utc": "2026-11-30T01:10:37Z",
+  "code_ref": "origin/main d2b5f33 (session worktree event-predictions-update-8e050e)",
+  "source_urls": [
+    "https://www.ufc.com/event/ufc-fight-night-december-05-2026",
+    "https://www.bestfightodds.com/events/ufc-saudi-arabia-4453"
+  ],
+  "card_note": "Supplemental December 5 UFC Fight Night: Adesanya vs Magomedov run, six days before the event, for the 12 official bouts not in the main run (now a 14-bout card). Adesanya-Magomedov and Machado Garry-Amosov stay as published with their 2026-11-22 prices. Fighter1 is the red corner per UFC.com corner markup. American prices frozen from the ufc.com event page at retrieval; the two bouts added since the main run (Riley-Gabriel Santos, Rebecki-Brener) had no ufc.com price, so their FanDuel prices from BestFightOdds are used. Akbar Abdullaev, Ivan Gnizditskiy and Modestino Rodrigues are absent from prediction_data.csv; Chokheli, Dulatov, Tuchalov, Andrusca, Osmanli, Hussein and Sosa have one recorded fight, so those bouts are expected to fall out under the minimum-history rule. Every eligible red-corner fighter's last division matches the bout division, so no division overrides; Bruno Silva resolves to his flyweight record (the most recent of two UFCStats IDs). Same production model and prediction_data.csv as the main run; no fighter on this card has fought since 2026-10-17. Code is origin/main. Positive-EV picks are Pending.",
+  "model_path": "AutogluonModels/ag-20260815_163858-win-hybrid",
+  "card": [
+    ["levan chokheli", "islam dulatov", 185, -225],
+    ["serghei spivac", "mario pinto", 270, -340],
+    ["mairon santos", "akbar abdullaev", 260, -320],
+    ["magomed tuchalov", "ion cutelaba", -185, 155],
+    ["luke riley", "gabriel santos", -140, 110],
+    ["bruno silva", "jafel filho", 125, -150],
+    ["uran satybaldiev", "ivan gnizditskiy", 105, -125],
+    ["marco tulio", "junyong park", -190, 160],
+    ["pavel andrusca", "mahammadali osmanli", -135, 115],
+    ["modestino rodrigues", "matthieu duclos", 125, -150],
+    ["abdul hussein", "hecher sosa", -155, 130],
+    ["mateusz rebecki", "elves brener", -148, 116]
+  ]
+}
