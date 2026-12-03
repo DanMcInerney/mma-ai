@@ -1,0 +1,16 @@
+{
+  "retrieved_at_utc": "2026-12-03T15:11:35Z",
+  "code_ref": "origin/main 6310002 (session worktree event-predictions-update-8e050e)",
+  "source_urls": [
+    "https://www.ufc.com/event/ufc-fight-night-december-05-2026",
+    "https://www.bestfightodds.com/events/ufc-saudi-arabia-4453",
+    "https://sports.yahoo.com/mma/article/israel-adesanya-to-face-roman-kopylov-at-ufc-saudi-arabia-after-shara-magomedov-withdraws-2-days-out-144104199.html",
+    "https://wire.report/article/roman-kopylov-replaces-shara-magomedov-against-israel-adesanya-2026-12-03"
+  ],
+  "card_note": "Redo December 5 UFC Fight Night: Adesanya vs Magomedov run, two days before the event, for the bouts that changed after the main and supplemental runs were published. Shara Magomedov withdrew and Roman Kopylov replaces him in the five-round middleweight main event (Yahoo Sports, Wire Report, 2026-12-03); Spivac-Pinto was cancelled (Spivac injury) and Anvarbek Daniyalbekov-Robert Bryczek (middleweight) was added. UFC.com had not yet updated the main event at retrieval, so Adesanya keeps the red corner and Kopylov takes Magomedov's blue corner; Daniyalbekov is red per UFC.com corner markup. Neither changed bout had a ufc.com price, so FanDuel prices from BestFightOdds are used. Kopylov's latest fight (2026-10-03, UFC 332) is in prediction_data.csv; Anvarbek Daniyalbekov has no recorded UFC fight, so his bout is expected to fall out. Adesanya and Kopylov last fought at middleweight, so no division override. Same production model and prediction_data.csv (UFCStats through 2026-10-17) as the earlier runs; published picks for unchanged bouts keep their frozen prices. Code is origin/main. Positive-EV picks are Pending.",
+  "model_path": "AutogluonModels/ag-20260815_163858-win-hybrid",
+  "card": [
+    ["israel adesanya", "roman kopylov", -164, 128],
+    ["anvarbek daniyalbekov", "robert bryczek", -265, 210]
+  ]
+}
