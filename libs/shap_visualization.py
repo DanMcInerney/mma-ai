@@ -9,6 +9,9 @@ from datetime import datetime, timezone
 from typing import Optional
 import joblib
 
+RED_CORNER_COLOR = '#B2182B'
+BLUE_CORNER_COLOR = '#2166AC'
+
 
 def _json_safe(value):
     """Convert nested NumPy/pandas values into strict JSON values."""
@@ -29,6 +32,145 @@ def _json_safe(value):
     if isinstance(missing, (bool, np.bool_)) and missing:
         return None
     return value
+
+
+def shap_chart_stem(fighter1_name, fighter2_name):
+    """Chart file stem from the fighters' first names, e.g. shap_israel_roman."""
+    fighter1_first = fighter1_name.split()[0].lower().replace("'", "")
+    fighter2_first = fighter2_name.split()[0].lower().replace("'", "")
+    return f"shap_{fighter1_first}_{fighter2_first}"
+
+
+def build_force_plot(shap_values, feature_names, expected_value, fighter1_name="Fighter 1",
+                     fighter2_name="Fighter 2", win_prob=None, feature_display_names=None):
+    """
+    Build the SHAP bar chart for one prediction.
+
+    Positive SHAP values raise fighter1's win probability. Fighter1 is the red
+    corner and fighter2 the blue corner, so red bars favor fighter1 and blue
+    bars favor fighter2.
+
+    Args:
+        shap_values: SHAP values for one prediction, ordered like feature_names
+        feature_names: Model feature names
+        expected_value: SHAP baseline (average predicted fighter1 win probability)
+        fighter1_name: Name of fighter 1 (red corner)
+        fighter2_name: Name of fighter 2 (blue corner)
+        win_prob: Fighter1 win probability shown in the title
+        feature_display_names: Optional mapping of feature names to display names
+
+    Returns:
+        Plotly figure
+    """
+    shap_values = np.asarray(shap_values, dtype=float).reshape(-1)
+    if len(shap_values) != len(feature_names):
+        raise ValueError(f"Expected {len(feature_names)} SHAP values for one prediction, got {len(shap_values)}")
+    display_lookup = feature_display_names or {}
+
+    # Get display names for features
+    display_names = [display_lookup.get(f, f) for f in feature_names]
+    
+    # Create DataFrame for visualization
+    features_df = pd.DataFrame({
+        'Feature': display_names,
+        'SHAP Value': shap_values,
+        'Abs Value': abs(shap_values)
+    })
+    
+    # Sort by absolute value (largest impact first)
+    features_df = features_df.sort_values('Abs Value', ascending=False)
+    
+    # Get top features for clarity
+    top_features = features_df.head(15)
+    
+    # Split positive and negative contributions
+    pos_features = top_features[top_features['SHAP Value'] > 0].sort_values('SHAP Value')
+    neg_features = top_features[top_features['SHAP Value'] < 0].sort_values('SHAP Value', ascending=False)
+    
+    # Create plot
+    fig = go.Figure()
+
+    # Fighter1 is the red corner and fighter2 the blue corner, so a bar's color
+    # names the corner whose win probability that feature raises. Fighter2's
+    # bars sit below fighter1's, and within each side bars grow upward.
+    category_order = list(neg_features['Feature']) + list(pos_features['Feature'])
+    placeholder = category_order[0] if category_order else top_features['Feature'].iloc[0]
+
+    def corner_bars(features, color, name, rank):
+        # Plotly drops the legend entry of a trace with no points, so a side
+        # with no bars gets one invisible bar to keep both corners in the legend.
+        if features.empty:
+            y, x, text = [placeholder], [None], ['']
+        else:
+            y, x, text = features['Feature'], features['SHAP Value'], features['SHAP Value'].round(3)
+        return go.Bar(
+            y=y,
+            x=x,
+            orientation='h',
+            marker_color=color,
+            name=name,
+            text=text,
+            textposition='outside',
+            legendrank=rank,  # Lower rank appears first
+            showlegend=True
+        )
+
+    # Negative SHAP favors fighter2 (blue corner); positive favors fighter1 (red corner).
+    fig.add_trace(corner_bars(neg_features, BLUE_CORNER_COLOR, f'Favors {fighter2_name} (blue corner)', 2))
+    fig.add_trace(corner_bars(pos_features, RED_CORNER_COLOR, f'Favors {fighter1_name} (red corner)', 1))
+    fig.update_yaxes(categoryorder='array', categoryarray=category_order)
+    
+    # Title
+    title = f"Feature Impact: {fighter1_name} vs {fighter2_name}"
+    if win_prob is not None:
+        title += f"<br>{fighter1_name} Win Probability: {win_prob:.1%}"
+    
+    # Layout
+    fig.update_layout(
+        title=dict(text=title, x=0.5, xanchor='center', y=0.97),
+        xaxis_title='SHAP Value (Impact on Prediction)',
+        yaxis_title='Feature',
+        barmode='relative',
+        height=850,
+        width=1100,
+        margin=dict(t=140, l=380, r=80, b=80),
+        showlegend=True,
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=0.9,
+            xanchor="center",
+            x=0.5,
+            itemsizing="constant"  # Make legend items same size
+        )
+    )
+    
+    # Keep outside bar labels inside the plotting area, away from feature names.
+    extent = max(float(top_features['Abs Value'].max()), 0.001)
+    minimum = min(float(top_features['SHAP Value'].min()), 0.0)
+    maximum = max(float(top_features['SHAP Value'].max()), 0.0)
+    fig.update_xaxes(range=[minimum - extent * 0.25, maximum + extent * 0.25])
+    fig.update_traces(cliponaxis=False)
+
+    # Add zero line
+    fig.add_shape(
+        type="line",
+        x0=0, x1=0,
+        y0=-0.5, y1=len(top_features) - 0.5,
+        line=dict(color="black", width=1, dash="dash")
+    )
+    
+    # Add baseline annotation
+    fig.add_annotation(
+        x=0,
+        y=-1,
+        text=f"Baseline prediction: {expected_value:.3f}",
+        showarrow=False,
+        font=dict(size=12)
+    )
+    
+    return fig
+
 
 class ShapVisualizer:
     def __init__(self, model, feats, feature_display_names=None, output_dir=None):
@@ -346,124 +488,17 @@ class ShapVisualizer:
         return explainer
     
     def create_force_plot(self, shap_data, index=0, fighter1_name="Fighter 1", fighter2_name="Fighter 2", win_prob=None):
-        """
-        Create a force plot showing feature contributions.
-        
-        Args:
-            shap_data: Dictionary from compute_shap_values
-            index: Index of prediction to explain
-            fighter1_name: Name of fighter 1
-            fighter2_name: Name of fighter 2
-            win_prob: Win probability
-            
-        Returns:
-            Plotly figure with force plot
-        """
-        # Extract data for this prediction
-        shap_values = shap_data['shap_values'][index]
-        feature_names = shap_data['feature_names']
-        expected_value = shap_data['expected_value']
-        
-        # Get display names for features
-        display_names = [self.feature_display_names.get(f, f) for f in feature_names]
-        
-        # Create DataFrame for visualization
-        features_df = pd.DataFrame({
-            'Feature': display_names,
-            'SHAP Value': shap_values,
-            'Abs Value': abs(shap_values)
-        })
-        
-        # Sort by absolute value (largest impact first)
-        features_df = features_df.sort_values('Abs Value', ascending=False)
-        
-        # Get top features for clarity
-        top_features = features_df.head(15)
-        
-        # Split positive and negative contributions
-        pos_features = top_features[top_features['SHAP Value'] > 0].sort_values('SHAP Value')
-        neg_features = top_features[top_features['SHAP Value'] < 0].sort_values('SHAP Value', ascending=False)
-        
-        # Create plot
-        fig = go.Figure()
-        
-        # Add bars for negative features (favor fighter2) - Add this trace FIRST for legend order
-        fig.add_trace(go.Bar(
-            y=neg_features['Feature'],
-            x=neg_features['SHAP Value'],
-            orientation='h',
-            marker_color='#B2182B',
-            name=f'Favors {fighter2_name}',
-            text=neg_features['SHAP Value'].round(3),
-            textposition='outside',
-            legendgroup='group2',
-            legendrank=1  # Lower rank appears first
-        ))
-        
-        # Add bars for positive features (favor fighter1) - Add this trace SECOND for legend order
-        fig.add_trace(go.Bar(
-            y=pos_features['Feature'],
-            x=pos_features['SHAP Value'],
-            orientation='h',
-            marker_color='#2166AC',
-            name=f'Favors {fighter1_name}',
-            text=pos_features['SHAP Value'].round(3),
-            textposition='outside',
-            legendgroup='group1',
-            legendrank=2  # Higher rank appears second
-        ))
-        
-        # Title
-        title = f"Feature Impact: {fighter1_name} vs {fighter2_name}"
-        if win_prob is not None:
-            title += f"<br>{fighter1_name} Win Probability: {win_prob:.1%}"
-        
-        # Layout
-        fig.update_layout(
-            title=dict(text=title, x=0.5, xanchor='center', y=0.97),
-            xaxis_title='SHAP Value (Impact on Prediction)',
-            yaxis_title='Feature',
-            barmode='relative',
-            height=850,
-            width=1100,
-            margin=dict(t=140, l=380, r=80, b=80),
-            legend=dict(
-                orientation="h",
-                yanchor="bottom",
-                y=0.9,
-                xanchor="center",
-                x=0.5,
-                traceorder="grouped",  # Force the grouped order
-                itemsizing="constant"  # Make legend items same size
-            )
+        """Create the SHAP bar chart for one row of compute_shap_values output."""
+        return build_force_plot(
+            shap_data['shap_values'][index],
+            shap_data['feature_names'],
+            shap_data['expected_value'],
+            fighter1_name=fighter1_name,
+            fighter2_name=fighter2_name,
+            win_prob=win_prob,
+            feature_display_names=self.feature_display_names,
         )
-        
-        # Keep outside bar labels inside the plotting area, away from feature names.
-        extent = max(float(top_features['Abs Value'].max()), 0.001)
-        minimum = min(float(top_features['SHAP Value'].min()), 0.0)
-        maximum = max(float(top_features['SHAP Value'].max()), 0.0)
-        fig.update_xaxes(range=[minimum - extent * 0.25, maximum + extent * 0.25])
-        fig.update_traces(cliponaxis=False)
 
-        # Add zero line
-        fig.add_shape(
-            type="line",
-            x0=0, x1=0,
-            y0=-0.5, y1=len(top_features) - 0.5,
-            line=dict(color="black", width=1, dash="dash")
-        )
-        
-        # Add baseline annotation
-        fig.add_annotation(
-            x=0,
-            y=-1,
-            text=f"Baseline prediction: {expected_value:.3f}",
-            showarrow=False,
-            font=dict(size=12)
-        )
-        
-        return fig
-    
     def create_dependence_plot(self, shap_data, feature_name, fighter1_name, fighter2_name):
         """
         Create a dependence plot for a specific feature.
@@ -531,12 +566,7 @@ class ShapVisualizer:
         output_dir = self.output_dir or "."
         os.makedirs(output_dir, exist_ok=True)
         
-        # Extract first names for the filename and remove apostrophes
-        fighter1_first = fighter1_name.split()[0].lower().replace("'", "")
-        fighter2_first = fighter2_name.split()[0].lower().replace("'", "")
-        
-        # Use the simplified naming format without suffix
-        filename = f"{output_dir}/shap_{fighter1_first}_{fighter2_first}.html"
+        filename = f"{output_dir}/{shap_chart_stem(fighter1_name, fighter2_name)}.html"
         
         # Save the plot using plotly's write_html method
         plot.write_html(filename)
