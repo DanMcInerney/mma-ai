@@ -1,0 +1,28 @@
+{
+  "retrieved_at_utc": "2026-12-06T16:11:57Z",
+  "code_ref": "claude/shap-corner-colors 5b065ce (DanMcInerney/mma-ai#23, corner-colored SHAP charts) on origin/main 7d4320f (session worktree event-predictions-update-8e050e)",
+  "source_urls": [
+    "https://www.ufc.com/events",
+    "https://www.ufc.com/event/ufc-335",
+    "https://www.ufc.com/event/ufc-333",
+    "https://www.ufc.com/event/ufc-fight-night-october-31-2026",
+    "https://www.ufc.com/event/ufc-fight-night-november-07-2026",
+    "https://www.ufc.com/event/ufc-334",
+    "https://www.ufc.com/event/ufc-fight-night-november-21-2026",
+    "https://www.ufc.com/event/ufc-fight-night-december-05-2026"
+  ],
+  "card_note": "Official 10-bout December 12 UFC 335: Oliveira vs Lopes card, retrieved six days before the event. Fighter1 is the red corner per UFC.com corner markup, and SHAP charts color red-corner advantages red and blue-corner advantages blue. American prices frozen from the ufc.com event page at retrieval; every bout had a valid ufc.com price. Chris Ewert, Quentin Pasley, Michelle Montague and Roque Conceicao have no recorded UFC fight in prediction_data.csv, so Pinas-Ewert, Pasley-Tafa, Cavalcanti-Montague and Conceicao-Rojas are expected to fall out. Every eligible red-corner fighter last fought in the bout's division (Pereira's latest fight is at heavyweight), so no division overrides. Production model ag-20260815_163858-win-hybrid with prediction_data.csv rebuilt 2026-10-20 (UFCStats through 2026-10-17); no fighter on this card has fought since (checked UFC 333, Oct 31, Nov 7, UFC 334, Nov 21 and Dec 5 cards). Positive-EV picks are Pending.",
+  "model_path": "AutogluonModels/ag-20260815_163858-win-hybrid",
+  "card": [
+    ["charles oliveira", "diego lopes", -150, 125],
+    ["alex pereira", "sergei pavlovich", 160, -190],
+    ["brandon moreno", "charles johnson", -225, 185],
+    ["damian pinas", "chris ewert", -1000, 650],
+    ["kyler phillips", "ethyn ewing", 220, -275],
+    ["chase hooper", "chris padilla", 185, -225],
+    ["chris gutierrez", "cody haddon", 265, -330],
+    ["quentin pasley", "junior tafa", -350, 275],
+    ["jacqueline cavalcanti", "michelle montague", 120, -145],
+    ["roque conceicao", "nilson rojas", -245, 200]
+  ]
+}
